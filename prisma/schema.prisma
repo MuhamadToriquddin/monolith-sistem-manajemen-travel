@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Supir {
+  id           Int            @id @default(autoincrement())
+  nama_supir   String
+  nomor_telp   String
+  alamat       String
+  created_at   DateTime
+
+  handles      Handle[]       @relation("SupirHandle")
+  totalanSupir TotalanSupir[] 
+}
+
+model Rute {
+  id              Int        @id @default(autoincrement())
+  nama_rute       String
+  jarak           Float
+  durasi          String
+  harga_paket     Float
+  harga_penumpang Float
+  harga_drop      Float
+  created_at      DateTime
+
+  pesanan         Pesanan[]
+}
+
+model Mitra {
+  id             Int            @id @default(autoincrement())
+  nama_mitra     String
+  alamat         String
+  nomor_telp     String
+  nomor_rekening String
+  fee            Float
+  created_at     DateTime
+
+  pesanan        Pesanan[]
+  handleBayar    Handle[]       @relation("MitraBayar")
+  handleTagih    Handle[]       @relation("MitraTagih")
+  totalanMitra   TotalanMitra[]
+}
+
+model User {
+  username   String   @id
+  password   String
+  role       String
+  created_at DateTime
+}
+
+model Pesanan {
+  id                String    @id
+  tanggal_berangkat DateTime
+  jenis_pesanan     String
+  mitra_id          Int
+  rute_id           Int
+  tipe_perjalanan   String
+  fee_bayar         Float
+  status            String
+  data              Json
+  jumlah            Int
+  harga             Int
+  potongan_harga    Int
+  total_harga       Int
+  created_at        DateTime
+
+  mitra             Mitra     @relation(fields: [mitra_id], references: [id], onDelete: Cascade)
+  rute              Rute      @relation(fields: [rute_id], references: [id], onDelete: Cascade)
+  handle            Handle?
+}
+
+model Handle {
+  id              Int      @id @default(autoincrement())
+  pesanan_id      String   @unique
+  fee_bayar       Float
+  fee_tagih       Float
+  mitra_id_bayar  Int
+  mitra_id_tagih  Int
+  supir_id        Int?
+
+  total_harga     Int
+  status          String
+  created_at      DateTime
+
+  pesanan         Pesanan  @relation(fields: [pesanan_id], references: [id], onDelete: Cascade)
+  mitraBayar      Mitra    @relation("MitraBayar", fields: [mitra_id_bayar], references: [id], onDelete: Cascade)
+  mitraTagih      Mitra    @relation("MitraTagih", fields: [mitra_id_tagih], references: [id], onDelete: Cascade)
+  supir           Supir?   @relation("SupirHandle", fields: [supir_id], references: [id], onDelete: SetNull)
+}
+
+model TotalanSupir {
+  id            String   @id
+  supir_id      Int?
+  dana_masuk    Json
+  dana_keluar   Json
+  laba_kotor    Int
+  gaji_supir    Int
+  laba_bersih   Int
+  created_at    DateTime
+
+  supir         Supir?   @relation(fields: [supir_id], references: [id], onDelete: SetNull)
+}
+
+model TotalanMitra {
+  id            String   @id
+  mitra_id      Int
+  jenis_bayar   String
+  jumlah        Float
+  created_at    DateTime
+
+  mitra         Mitra    @relation(fields: [mitra_id], references: [id], onDelete: Cascade)
+}
+
+model LogMaster {
+  id          Int      @id @default(autoincrement())
+  method      String
+  data_master String
+  data_id     Int
+  status      String
+  nama_user   String
+  deskripsi   String
+  created_at  DateTime
+}
+
+model LogPesanan {
+  id             Int      @id @default(autoincrement())
+  method         String
+  jenis_pesanan  String
+  pesanan_id     String
+  status         String
+  nama_user      String
+  deskripsi      String
+  created_at     DateTime
+}
+
+model LogTotalan {
+  id             Int      @id @default(autoincrement())
+  method         String
+  jenis_totalan  String
+  totalan_id     String
+  status         String
+  nama_user      String
+  deskripsi      String
+  created_at     DateTime
+}
